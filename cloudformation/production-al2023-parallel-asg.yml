@@ -34,7 +34,6 @@ Metadata:
         Parameters:
           - ClusterNodeMinAL2023
           - ClusterNodeMaxAL2023
-          - ClusterNodeDesiredAL2023
           - ClusterNodeAmiAL2023
           - DeploymentAutomationBranchAL2023
           - DeploymentAutomationCustomParamsAL2023
@@ -427,11 +426,6 @@ Parameters:
     Default: 2
     MinValue: 0
     Description: Maximum AL2023 migration node count.
-  ClusterNodeDesiredAL2023:
-    Type: Number
-    Default: 0
-    MinValue: 0
-    Description: Keep at zero for the first production stack update.
   ClusterNodeAmiAL2023:
     Type: AWS::EC2::Image::Id
     Default: ami-06121aa3085b6f918
@@ -1044,7 +1038,7 @@ Resources:
       DesiredCapacity: !If
         - StandbyMode
         - '0'
-        - !Ref ClusterNodeDesiredAL2023
+        - !Ref ClusterNodeMinAL2023
       MinSize: !If
         - StandbyMode
         - '0'
