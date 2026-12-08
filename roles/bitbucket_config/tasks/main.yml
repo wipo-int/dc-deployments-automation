@@ -22,6 +22,7 @@
     owner: "{{ atl_product_user }}"
     group: "{{ atl_product_user }}"
     mode: "0600"
+    force: "{{ atl_bitbucket_config_force | default(false) | bool }}"
 
 - name: Remove write permissions from installation directory
   ansible.builtin.file:
