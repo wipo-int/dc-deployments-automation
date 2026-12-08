@@ -1081,6 +1081,7 @@ Resources:
     DependsOn:
       - EFSMountAz1
       - EFSMountAz2
+      - EFSMountAz3
     Metadata:
       AWS::CloudFormation::Init:
         config:
@@ -1108,8 +1109,8 @@ Resources:
                       - ATL_BB_LICENSEKEY='${LicenseKey}'
                       - LicenseKey: !Ref BitbucketLicenseKey
                     - !Ref AWS::NoValue
-                  # Never restore a dataset into the running production cluster.
-                  - ATL_DATASET_URL=
+                  # Do not restore a dataset into the running production cluster.
+                  - ATL_DATASET_URL=''
                   - !Sub
                     - ATL_BB_BASEURL=${BaseURL}
                     - BaseURL: !If
@@ -1273,6 +1274,9 @@ Resources:
                         - EnableCloudWatchLogs
                         - true
                         - false
+              mode: '000600'
+              owner: root
+              group: root
             /opt/atlassian/bin/clone_deployment_repo:
               content: !Sub |
                 #!/bin/bash
@@ -1291,6 +1295,7 @@ Resources:
                 fi
                 git clone "${DeploymentAutomationRepository}" -b "${DeploymentAutomationBranchAL2023}" /opt/atlassian/dc-deployments-automation/
                 cd /opt/atlassian/dc-deployments-automation/
+                git rev-parse HEAD
                 aws s3 cp s3://${QSS3BucketName}/JiraInstall/dc-deployments-automation/aws_bitbucket_dc_node.yml /opt/atlassian/dc-deployments-automation/aws_bitbucket_dc_node.yml
 
               mode: '000750'
@@ -1311,10 +1316,14 @@ Resources:
             080_run_atl_init_node:
               command: !Sub |
                 set -e
-                aws s3 sync s3://${QSS3BucketName}/${QSS3KeyPrefix}/dc-deployments-automation/ /opt/atlassian/dc-deployments-automation/
+                # The production overlay is currently empty. Fail closed if that changes.
+                # Only the explicit WIPO playbook copy is allowed to override the Git branch.
+                overlay_count=$(aws s3api list-objects-v2 --bucket '${QSS3BucketName}' --prefix '${QSS3KeyPrefix}/dc-deployments-automation/' --max-keys 1 --no-paginate --query KeyCount --output text)
+                if [ "$overlay_count" != "0" ]; then
+                    echo "Unexpected S3 automation overlay; review before bootstrap" >&2
+                    exit 1
+                fi
                 cd /opt/atlassian/dc-deployments-automation/
-                # Fail if the S3 overlay modifies tracked automation outside the WIPO playbook.
-                git diff --exit-code -- . ':!aws_bitbucket_dc_node.yml'
                 bash -o pipefail ./bin/install-ansible
                 bash -o pipefail ./bin/ansible-with-atl-env inv/aws_node_local ${DeploymentAutomationPlaybook} /var/log/ansible-bootstrap.log
               ignoreErrors: false
@@ -1366,7 +1375,7 @@ Resources:
             test "$VERSION_ID" = "2023"
             dnf update -y aws-cfn-bootstrap amazon-ssm-agent
             /opt/aws/bin/cfn-init -v --stack ${AWS::StackName} --resource ClusterNodeLaunchTemplateAL2023 --region ${AWS::Region}
-            # Capacity changes require manual application validation.
+            # Bootstrap completion is not an application readiness or cluster join signal.
             mountpoint -q /media/atl/bitbucket/shared
             test -s /media/atl/bitbucket/shared/bitbucket.properties
             test "$(id -u bitbucket)" = "2001"
