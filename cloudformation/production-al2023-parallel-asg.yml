@@ -1036,6 +1036,10 @@ Resources:
   # Parallel migration group: controlled capacity, no automatic scaling policies yet.
   ClusterNodeGroupAL2023:
     Type: AWS::AutoScaling::AutoScalingGroup
+    CreationPolicy:
+      ResourceSignal:
+        Count: !Ref ClusterNodeMinAL2023
+        Timeout: PT30M
     Properties:
       DesiredCapacity: !If
         - StandbyMode
