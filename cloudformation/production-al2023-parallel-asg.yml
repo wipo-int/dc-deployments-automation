@@ -1347,6 +1347,8 @@ Resources:
               ignoreErrors: true
     Properties:
       LaunchTemplateData:
+        Monitoring:
+          Enabled: true
         NetworkInterfaces:
           - DeviceIndex: 0
             AssociatePublicIpAddress: false
@@ -1424,6 +1426,52 @@ Resources:
       Dimensions:
         - Name: AutoScalingGroupName
           Value: !Ref ClusterNodeGroup
+      ComparisonOperator: LessThanThreshold
+  ClusterNodeScaleUpPolicyAL2023:
+    Type: AWS::AutoScaling::ScalingPolicy
+    Properties:
+      AdjustmentType: ChangeInCapacity
+      AutoScalingGroupName: !Ref ClusterNodeGroupAL2023
+      Cooldown: '600'
+      ScalingAdjustment: 1
+  ClusterNodeScaleDownPolicyAL2023:
+    Type: AWS::AutoScaling::ScalingPolicy
+    Properties:
+      AdjustmentType: ChangeInCapacity
+      AutoScalingGroupName: !Ref ClusterNodeGroupAL2023
+      Cooldown: '600'
+      ScalingAdjustment: -1
+  CPUAlarmHighAL2023:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Scale up if CPU > 60% for 5 minutes
+      MetricName: CPUUtilization
+      Namespace: AWS/EC2
+      Statistic: Average
+      Period: 60
+      EvaluationPeriods: 5
+      Threshold: 60
+      AlarmActions:
+        - !Ref ClusterNodeScaleUpPolicyAL2023
+      Dimensions:
+        - Name: AutoScalingGroupName
+          Value: !Ref ClusterNodeGroupAL2023
+      ComparisonOperator: GreaterThanThreshold
+  CPUAlarmLowAL2023:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Scale down if CPU < 40% for 30 minutes
+      MetricName: CPUUtilization
+      Namespace: AWS/EC2
+      Statistic: Average
+      Period: 60
+      EvaluationPeriods: 30
+      Threshold: 40
+      AlarmActions:
+        - !Ref ClusterNodeScaleDownPolicyAL2023
+      Dimensions:
+        - Name: AutoScalingGroupName
+          Value: !Ref ClusterNodeGroupAL2023
       ComparisonOperator: LessThanThreshold
   
   # OpenSearch
