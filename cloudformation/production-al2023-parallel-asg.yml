@@ -1371,6 +1371,7 @@ Resources:
             test "$VERSION_ID" = "2023"
             dnf update -y aws-cfn-bootstrap amazon-ssm-agent
             /opt/aws/bin/cfn-init -v --stack ${AWS::StackName} --resource ClusterNodeLaunchTemplateAL2023 --region ${AWS::Region}
+            /opt/aws/bin/cfn-signal -e $? --stack ${AWS::StackName} --resource ClusterNodeGroupAL2023 --region ${AWS::Region}
             # Bootstrap completion is not an application readiness or cluster join signal.
             mountpoint -q /media/atl/bitbucket/shared
             test -s /media/atl/bitbucket/shared/bitbucket.properties
