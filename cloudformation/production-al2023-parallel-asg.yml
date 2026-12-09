@@ -1054,7 +1054,6 @@ Resources:
       VPCZoneIdentifier:
         - !Ref LbSubnet1
         - !Ref LbSubnet2
-        - !Ref LbSubnet3
       Tags:
         - Key: Name
           Value: !Sub ${AWS::StackName} Bitbucket Node AL2023
@@ -1079,7 +1078,6 @@ Resources:
     DependsOn:
       - EFSMountAz1
       - EFSMountAz2
-      - EFSMountAz3
     Metadata:
       AWS::CloudFormation::Init:
         config:
